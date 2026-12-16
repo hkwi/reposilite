@@ -1,0 +1,30 @@
+name: Streaming cache review verification
+
+on:
+  push:
+    branches: [ci/pr-2823-streaming-review]
+
+permissions:
+  contents: read
+
+jobs:
+  streaming-cache:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git fetch --no-tags https://github.com/dzikoysk/reposilite.git refs/tags/3.6.9:refs/tags/3.6.9
+      - uses: actions/setup-java@v6
+        with:
+          distribution: liberica
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Run streaming cache and local mirror tests
+        run: |
+          ./gradlew --no-daemon --console=plain \
+            :reposilite-backend:test --tests '*GrowingCacheFileTest' \
+            :reposilite-backend:integration --tests '*MavenStreamingCacheIntegrationTest' --tests '*LocalMavenMirrorsIntegrationTest' \
+            -x :reposilite-backend:jacocoTestReport
